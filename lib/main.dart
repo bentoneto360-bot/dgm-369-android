@@ -313,14 +313,16 @@ class _DgmHomeState extends State<DgmHome> {
         child: Card(
           child: CheckboxListTile(
             value: checked,
-            onChanged: (value) => setState(() {
-              if (value == true) {
-                _done.add(index);
-              } else {
-                _done.remove(index);
-              }
+            onChanged: (value) {
+              setState(() {
+                if (value == true) {
+                  _done.add(index);
+                } else {
+                  _done.remove(index);
+                }
+              });
+              _persistState();
             },
-            onChanged: (value) => _persistState()),
             activeColor: _green,
             checkColor: const Color(0xFF092015),
             secondary: Icon(item.$3, color: _lilac),
