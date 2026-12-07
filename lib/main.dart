@@ -111,7 +111,6 @@ class DgmHome extends StatefulWidget {
 
 class _DgmHomeState extends State<DgmHome> {
   int _tab = 0;
-  bool _ready = false;
   int _day = 0;
   int _water = 0;
   final Set<int> _done = <int>{};
@@ -143,10 +142,8 @@ class _DgmHomeState extends State<DgmHome> {
           ..clear()
           ..addAll(decodedScores.map((key, value) => MapEntry(int.parse(key), (value as num).toInt())));
         _reflection.text = prefs.getString('dgm_reflection') ?? '';
-        _ready = true;
       });
     } catch (_) {
-      if (mounted) setState(() => _ready = true);
     }
   }
 
@@ -186,7 +183,7 @@ class _DgmHomeState extends State<DgmHome> {
           ),
         ],
       ),
-      body: SafeArea(child: _ready ? IndexedStack(index: _tab, children: pages) : const Center(child: CircularProgressIndicator())),
+      body: SafeArea(child: IndexedStack(index: _tab, children: pages)),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (value) => setState(() => _tab = value),
