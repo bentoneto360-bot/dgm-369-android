@@ -35,7 +35,11 @@ app.get("/health", async (_req, res) => {
   try {
     await pool.query("SELECT 1");
     res.status(200).json({ status: "ok", service: "dgm-369-api" });
-  } catch {
+  } catch (error) {
+    console.error("database_health_check_failed", {
+      name: error?.name || "Error",
+      code: error?.code || "unknown",
+    });
     res.status(503).json({ status: "unavailable" });
   }
 });
