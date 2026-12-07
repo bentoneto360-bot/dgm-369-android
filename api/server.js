@@ -12,18 +12,15 @@ const port = Number(process.env.PORT || 10000);
 const authBaseUrl = process.env.NEON_AUTH_BASE_URL;
 const jwksUrl = process.env.NEON_AUTH_JWKS_URL;
 
-if (!process.env.DATABASE_URL || !authBaseUrl || !jwksUrl) {
-  throw new Error("Required environment variables are missing.");
-}
-
-const pool = new Pool({
+const configured = Boolean(process.env.DATABASE_URL && authBaseUrl && jwksUrl);
+const pool = process.env.DATABASE_URL ? new Pool({
   connectionString: process.env.DATABASE_URL,
   max: 5,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000,
   ssl: { rejectUnauthorized: true },
-});
-const jwks = createRemoteJWKSet(new URL(jwksUrl));
+}) : null;
+const jwks = jwksUrl ? createRemoteJWKSet(new URL(jwksUrl)) : null;
 
 app.disable("x-powered-by");
 app.use(helmet());
@@ -32,6 +29,9 @@ app.use(express.json({ limit: "64kb" }));
 app.use(rateLimit({ windowMs: 60_000, limit: 90, standardHeaders: "draft-7", legacyHeaders: false }));
 
 app.get("/health", async (_req, res) => {
+  if (!configured || !pool) {
+    return res.status(503).json({ status: "configuration_required" });
+  }
   try {
     await pool.query("SELECT 1");
     res.status(200).json({ status: "ok", service: "dgm-369-api" });
@@ -44,6 +44,7 @@ async function requireUser(req, res, next) {
   const header = req.headers.authorization || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
   if (!token) return res.status(401).json({ error: "authentication_required" });
+  if (!configured || !pool || !jwks) return res.status(503).json({ error: "service_configuration_required" });
 
   try {
     const { payload } = await jwtVerify(token, jwks, { issuer: authBaseUrl });
