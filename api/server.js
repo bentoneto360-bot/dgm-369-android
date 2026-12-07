@@ -101,7 +101,8 @@ app.get("/api/v1/entries", requireUser, async (req, res, next) => {
   try {
     const limit = Math.min(Math.max(Number(req.query.limit) || 30, 1), 100);
     const result = await pool.query(
-      `SELECT id, entry_date, day_number, theme, mood, intensity, energy,
+      `SELECT id, entry_date, day_number, theme, mood,
+              mood_intensity AS intensity, energy_level AS energy,
               reflection, gratitude, obstacles, next_step, created_at, updated_at
        FROM daily_entries
        WHERE user_id = $1
@@ -124,7 +125,7 @@ app.post("/api/v1/entries", requireUser, async (req, res, next) => {
     const v = parsed.data;
     const result = await pool.query(
       `INSERT INTO daily_entries
-       (user_id, entry_date, day_number, theme, mood, intensity, energy, reflection, gratitude, obstacles, next_step)
+       (user_id, entry_date, day_number, theme, mood, mood_intensity, energy_level, reflection, gratitude, obstacles, next_step)
        VALUES ($1, COALESCE($2::date, CURRENT_DATE), $3, $4, $5, $6, $7, $8, $9, $10, $11)
        RETURNING id, entry_date, day_number, theme, mood, intensity, energy,
                  reflection, gratitude, obstacles, next_step, created_at`,
