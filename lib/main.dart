@@ -134,8 +134,8 @@ class _DgmHomeState extends State<DgmHome> {
           : jsonDecode(savedScores) as Map<String, dynamic>;
       if (!mounted) return;
       setState(() {
-        _day = (prefs.getInt('dgm_day') ?? 0).clamp(0, 6);
-        _water = (prefs.getInt('dgm_water') ?? 0).clamp(0, 10000);
+        _day = (prefs.getInt('dgm_day') ?? 0).clamp(0, 6).toInt();
+        _water = (prefs.getInt('dgm_water') ?? 0).clamp(0, 10000).toInt();
         _done
           ..clear()
           ..addAll(savedDone.map(int.tryParse).whereType<int>().where((v) => v >= 0 && v < 5));
