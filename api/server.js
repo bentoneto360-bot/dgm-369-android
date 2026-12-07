@@ -127,7 +127,8 @@ app.post("/api/v1/entries", requireUser, async (req, res, next) => {
       `INSERT INTO daily_entries
        (user_id, entry_date, day_number, theme, mood, mood_intensity, energy_level, reflection, gratitude, obstacles, next_step)
        VALUES ($1, COALESCE($2::date, CURRENT_DATE), $3, $4, $5, $6, $7, $8, $9, $10, $11)
-       RETURNING id, entry_date, day_number, theme, mood, intensity, energy,
+       RETURNING id, entry_date, day_number, theme, mood,
+                 mood_intensity AS intensity, energy_level AS energy,
                  reflection, gratitude, obstacles, next_step, created_at`,
       [req.user.id, v.entry_date ?? null, v.day_number, v.theme, v.mood ?? null,
        v.intensity ?? null, v.energy ?? null, v.reflection ?? null, v.gratitude ?? null,
