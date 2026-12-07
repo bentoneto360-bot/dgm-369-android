@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -109,11 +111,53 @@ class DgmHome extends StatefulWidget {
 
 class _DgmHomeState extends State<DgmHome> {
   int _tab = 0;
+  bool _ready = false;
   int _day = 0;
   int _water = 0;
   final Set<int> _done = <int>{};
   final Map<int, int> _scores = <int, int>{};
   final TextEditingController _reflection = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreState();
+  }
+
+  Future<void> _restoreState() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedDone = prefs.getStringList('dgm_done') ?? <String>[];
+      final savedScores = prefs.getString('dgm_scores');
+      final decodedScores = savedScores == null
+          ? <String, dynamic>{}
+          : jsonDecode(savedScores) as Map<String, dynamic>;
+      if (!mounted) return;
+      setState(() {
+        _day = (prefs.getInt('dgm_day') ?? 0).clamp(0, 6);
+        _water = (prefs.getInt('dgm_water') ?? 0).clamp(0, 10000);
+        _done
+          ..clear()
+          ..addAll(savedDone.map(int.tryParse).whereType<int>().where((v) => v >= 0 && v < 5));
+        _scores
+          ..clear()
+          ..addAll(decodedScores.map((key, value) => MapEntry(int.parse(key), (value as num).toInt())));
+        _reflection.text = prefs.getString('dgm_reflection') ?? '';
+        _ready = true;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _ready = true);
+    }
+  }
+
+  Future<void> _persistState() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('dgm_day', _day);
+    await prefs.setInt('dgm_water', _water);
+    await prefs.setStringList('dgm_done', _done.map((value) => value.toString()).toList());
+    await prefs.setString('dgm_scores', jsonEncode(_scores));
+    await prefs.setString('dgm_reflection', _reflection.text);
+  }
 
   @override
   void dispose() {
@@ -142,7 +186,7 @@ class _DgmHomeState extends State<DgmHome> {
           ),
         ],
       ),
-      body: SafeArea(child: IndexedStack(index: _tab, children: pages)),
+      body: SafeArea(child: _ready ? IndexedStack(index: _tab, children: pages) : const Center(child: CircularProgressIndicator())),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (value) => setState(() => _tab = value),
@@ -208,7 +252,10 @@ class _DgmHomeState extends State<DgmHome> {
               final selected = index == _day;
               return InkWell(
                 borderRadius: BorderRadius.circular(16),
-                onTap: () => setState(() => _day = index),
+                onTap: () {
+                  setState(() => _day = index);
+                  _persistState();
+                },
                 child: Container(
                   width: 68,
                   padding: const EdgeInsets.all(9),
@@ -272,7 +319,8 @@ class _DgmHomeState extends State<DgmHome> {
               } else {
                 _done.remove(index);
               }
-            }),
+            },
+            onChanged: (value) => _persistState()),
             activeColor: _green,
             checkColor: const Color(0xFF092015),
             secondary: Icon(item.$3, color: _lilac),
@@ -330,7 +378,10 @@ class _DgmHomeState extends State<DgmHome> {
                 return ChoiceChip(
                   label: Text('$value'),
                   selected: score == value,
-                  onSelected: (_) => setState(() => _scores[item.number] = value),
+                  onSelected: (_) {
+                    setState(() => _scores[item.number] = value);
+                    _persistState();
+                  },
                   selectedColor: _violet,
                   backgroundColor: _background,
                   side: BorderSide(color: score == value ? _violet : Colors.white12),
@@ -360,9 +411,15 @@ class _DgmHomeState extends State<DgmHome> {
               const Icon(Icons.water_drop_outlined, color: _lilac, size: 28),
               const SizedBox(width: 10),
               Expanded(child: Text('$_water ml registrados', style: const TextStyle(fontWeight: FontWeight.w700))),
-              IconButton.filledTonal(onPressed: () => setState(() => _water = (_water - 250).clamp(0, 10000).toInt()), icon: const Icon(Icons.remove)),
+              IconButton.filledTonal(onPressed: () {
+                setState(() => _water = (_water - 250).clamp(0, 10000).toInt());
+                _persistState();
+              }, icon: const Icon(Icons.remove)),
               const SizedBox(width: 6),
-              FilledButton.tonal(onPressed: () => setState(() => _water = (_water + 250).clamp(0, 10000).toInt()), child: const Text('+250 ml')),
+              FilledButton.tonal(onPressed: () {
+                setState(() => _water = (_water + 250).clamp(0, 10000).toInt());
+                _persistState();
+              }, child: const Text('+250 ml')),
             ]),
           ]),
         )),
@@ -403,6 +460,7 @@ class _DgmHomeState extends State<DgmHome> {
           controller: _reflection,
           minLines: 5,
           maxLines: 9,
+          onChanged: (_) => _persistState(),
           decoration: const InputDecoration(
             hintText: 'Hoje percebi que…\nUma evidência concreta foi…\nAmanhã posso ajustar…',
             filled: true,
@@ -417,7 +475,11 @@ class _DgmHomeState extends State<DgmHome> {
         _reflectionStep('5. Reflexão', 'O que funcionou e o que precisa ser ajustado?'),
         const SizedBox(height: 16),
         FilledButton.icon(
-          onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Reflexão registrada nesta sessão. A sincronização será adicionada na próxima etapa.'))),
+          onPressed: () async {
+            await _persistState();
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Reflexão salva neste aparelho.')));
+          },
           icon: const Icon(Icons.check_circle_outline),
           label: const Text('Concluir reflexão'),
         ),
