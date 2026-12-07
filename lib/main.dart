@@ -29,7 +29,7 @@ class DgmApp extends StatelessWidget {
         useMaterial3: true,
         colorScheme: scheme,
         scaffoldBackgroundColor: _background,
-        cardTheme: const CardTheme(
+        cardTheme: const CardThemeData(
           color: _surface,
           elevation: 0,
           margin: EdgeInsets.zero,
@@ -360,9 +360,9 @@ class _DgmHomeState extends State<DgmHome> {
               const Icon(Icons.water_drop_outlined, color: _lilac, size: 28),
               const SizedBox(width: 10),
               Expanded(child: Text('$_water ml registrados', style: const TextStyle(fontWeight: FontWeight.w700))),
-              IconButton.filledTonal(onPressed: () => setState(() => _water = (_water - 250).clamp(0, 10000)), icon: const Icon(Icons.remove)),
+              IconButton.filledTonal(onPressed: () => setState(() => _water = (_water - 250).clamp(0, 10000).toInt()), icon: const Icon(Icons.remove)),
               const SizedBox(width: 6),
-              FilledButton.tonal(onPressed: () => setState(() => _water = (_water + 250).clamp(0, 10000)), child: const Text('+250 ml')),
+              FilledButton.tonal(onPressed: () => setState(() => _water = (_water + 250).clamp(0, 10000).toInt()), child: const Text('+250 ml')),
             ]),
           ]),
         )),
