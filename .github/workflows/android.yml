@@ -58,7 +58,7 @@ jobs:
         run: flutter test
 
       - name: Verify API and Neon database
-        run: curl --fail --show-error --silent --retry 10 --retry-delay 5 --retry-connrefused https://dgm-369-api.onrender.com/health
+        run: curl --fail-with-body --show-error --silent --retry 3 --retry-delay 5 --retry-connrefused https://dgm-369-api.onrender.com/health
 
       - name: Build release APK
         run: flutter build apk --release
